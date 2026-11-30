@@ -132,7 +132,7 @@ body.guide-on .dock, body.guide-on .credit, body.guide-on .legend, body.guide-on
 }
 .dock > button:hover, .modes button:hover { background: var(--hover); color: var(--ink); }
 .modes { display: flex; gap: 2px; }
-.modes button[aria-pressed="true"], .dock > button[aria-expanded="true"] { background: var(--ink); color: var(--night); }
+.modes button[aria-pressed="true"], .dock > button[aria-pressed="true"], .dock > button[aria-expanded="true"] { background: var(--ink); color: var(--night); }
 .ico { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 .sep { width: 1px; height: 22px; margin: 0 4px; background: var(--line); flex: none; }
 .dock .compass { width: 40px; padding: 0; justify-content: center; }
@@ -214,7 +214,7 @@ kbd { display: inline-block; min-width: 1.5em; padding: 1px 5px; margin: 0 2px 2
   position: fixed; left: 0; top: 0; z-index: 1; pointer-events: none; white-space: nowrap; opacity: 0; transition: opacity .3s;
   display: grid; justify-items: center; gap: 5px;
   font-size: 12.5px; font-weight: 600; letter-spacing: .02em; color: var(--ink);
-  text-shadow: 0 1px 2px rgba(0,0,0,.85), 0 0 10px rgba(0,0,0,.5);
+  text-shadow: 0 1px 3px rgba(0,0,0,.95), 0 0 6px rgba(0,0,0,.85), 0 0 14px rgba(0,0,0,.6);
 }
 .label::after { content: ""; width: 5px; height: 5px; border: 1.5px solid var(--ink); border-radius: 50%; box-shadow: 0 0 4px rgba(0,0,0,.7); }
 .label.town { font-size: 10.5px; font-weight: 500; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-2); }
@@ -259,7 +259,7 @@ body:not(.show-sites) .label.kpg { display: none; }
 /* ---- target rocks legend ---- */
 .probe {
   position: fixed; right: 116px; bottom: calc(76px + env(safe-area-inset-bottom, 0px)); z-index: 3;   /* beside the timeline */
-  width: 300px; max-height: calc(100% - 150px); overflow: auto; padding: 12px 14px 12px; border-radius: 16px;
+  width: 300px; max-height: calc(100% - 150px); overflow: auto; scrollbar-width: thin; padding: 12px 14px 16px; border-radius: 16px; background: var(--glass-hi);
 }
 .probe .head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
 .probe h2 { margin: 0 0 8px; font-size: 10.5px; font-weight: 500; letter-spacing: .14em; text-transform: uppercase; color: var(--ink-3); }
@@ -276,8 +276,8 @@ body:not(.show-sites) .label.kpg { display: none; }
 .globe-mode #skyglow { display: none; }
 @media (max-width: 1000px) { .probe { right: auto; left: 50%; transform: translateX(-50%); width: min(340px, calc(100% - 32px)); background: var(--glass-hi); max-height: calc(100% - 160px); } }
 .climate {
-  position: fixed; left: 16px; bottom: calc(76px + env(safe-area-inset-bottom, 0px)); z-index: 3;
-  width: 300px; max-height: calc(100% - var(--title-b, 250px) - 92px); overflow: auto; padding: 12px 14px 10px; border-radius: 16px;
+  position: fixed; left: 16px; bottom: calc(96px + env(safe-area-inset-bottom, 0px)); z-index: 3;
+  width: 300px; max-height: calc(100% - var(--title-b, 250px) - 114px); overflow: auto; scrollbar-width: thin; padding: 12px 14px 12px; border-radius: 16px; background: var(--glass-hi);
 }
 .climate h2 { margin: 0 0 8px; font-size: 10.5px; font-weight: 500; letter-spacing: .14em; text-transform: uppercase; color: var(--ink-3); }
 .climate .seg2 { width: 100%; } .climate .seg2 button { flex: 1; padding: 6px 4px; font-size: 12.5px; }
@@ -297,13 +297,13 @@ body:not(.show-sites) .label.kpg { display: none; }
 .climate .scalet { display: flex; justify-content: space-between; font: 10px var(--f-data); color: var(--ink-3); margin: 0 2px 4px; }
 .climate .note { margin: 6px 0 0; font-size: 11px; line-height: 1.4; color: var(--ink-3); }
 body:not(.long-mode) .climate { display: none !important; }
-.long-mode .legend { display: none !important; }
+.long-mode .legend, .long-mode #rocksBtn, .globe-mode #rocksBtn { display: none !important; }
 #haze { position: fixed; inset: 0; pointer-events: none; z-index: 0; opacity: 0; }
 .globe-mode #haze { display: none; }
 @media (max-width: 1000px) { .climate { left: 50%; transform: translateX(-50%); width: min(340px, calc(100% - 32px)); background: var(--glass-hi); max-height: 40%; } .climate svg, .climate .key { display: none; } }
 .legend {
-  position: fixed; left: 16px; bottom: calc(76px + env(safe-area-inset-bottom, 0px)); z-index: 3;
-  width: 268px; max-height: calc(100% - var(--title-b, 260px) - 92px); overflow: auto; padding: 12px 14px 10px; border-radius: 16px;
+  position: fixed; left: 16px; bottom: calc(96px + env(safe-area-inset-bottom, 0px)); z-index: 3;
+  width: 268px; max-height: calc(100% - var(--title-b, 260px) - 114px); overflow: auto; scrollbar-width: thin; padding: 12px 14px 12px; border-radius: 16px;
 }
 .legend h2 { margin: 0 0 8px; font-size: 10.5px; font-weight: 500; letter-spacing: .14em; text-transform: uppercase; color: var(--ink-3); }
 .legend ol { margin: 0; padding: 0; list-style: none; display: grid; gap: 1px; }
@@ -1100,7 +1100,8 @@ vec3 climateFx(vec3 col, vec2 uv, bool land, float h, vec3 light, float sunUp, f
   float k = clamp(1.0 + log(max(cl.x, 1e-6)) / log(10.0) / 3.0, 0.0, 1.0), hz = (1.0 - pow(cl.x, 0.3)) * uAir;
   col *= mix(1.0, mix(0.3, 1.0, k), uAir);
   col = mix(col, uHaze * (max(sunUp, 0.0) * 0.85 + 0.12), 0.85 * hz);
-  if (uCLv.x > 0.5) col = mix(col * 0.3, tempCol(land ? cl.z : cl.y) * (0.6 + 0.4 * day), 0.9);
+  float tk = uCLv.x * smoothstep(86400.0, 2.0 * 86400.0, uT);
+  if (tk > 0.001) col = mix(col, mix(col * 0.3, tempCol(land ? cl.z : cl.y) * (0.6 + 0.4 * day), 0.9), tk);
   return col;
 }
 vec3 reentryFx(vec3 col, vec2 uv) {      // ejecta re-entering the upper atmosphere: a red glow from about sunlight's strength up
@@ -1578,7 +1579,7 @@ const surf = new THREE.Mesh(surfGeom, surfMat); surf.frustumCulled = false; scen
 // sea surface
 const seaMat = shaderMat({
   uniforms: U, transparent: true, depthWrite: false, extensions: { derivatives: true },
-  polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1,
+  polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4,
   vertexShader: VS_HEAD + COMMON + `
 varying vec3 vW, vP, vB; varying float vDist;
 void main() {
@@ -1606,7 +1607,7 @@ void main() {
   gl_FragColor = vec4(fogIt(col, vDist), clamp(max(0.1 + 0.85 * fr + spec + 0.35 * abs(k) + length(fg), kt * 0.8), 0.0, 1.0));
 }`,
 });
-const sea = new THREE.Mesh(new THREE.PlaneGeometry(2 * HALF, 2 * HALF, SMALL ? 180 : 300, SMALL ? 180 : 300).rotateX(-Math.PI / 2), seaMat);
+const sea = new THREE.Mesh(surfGeom, seaMat);
 sea.renderOrder = 2; sea.frustumCulled = false; scene.add(sea);
 
 // the Gulf around the block at 66 Ma, drawn the same way as the block: seafloor seen through the water, then the sea surface
@@ -1692,7 +1693,7 @@ gulfMesh.frustumCulled = false; scene.add(gulfMesh);
 // the sea surface over the Gulf, the same as over the block
 const gulfSea = new THREE.Mesh(gulfGeom, shaderMat({
   uniforms: { ...U, ...gulfFill }, transparent: true, depthWrite: false, extensions: { derivatives: true },
-  polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1,
+  polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4,
   vertexShader: VS_HEAD + COMMON + GL_COMMON + GULF_COMMON + `
 varying vec3 vW, vP, vB; varying float vDist;
 void main() {
@@ -2787,8 +2788,11 @@ function updateLabels() {
     let vis = labelWorld(L, I);
     v3.project(camera);
     vis = vis && v3.z < 1 && Math.abs(v3.x) < 1.05 && Math.abs(v3.y) < 1.05;
-    L.el.style.opacity = vis ? 1 : 0; L._vis = vis; L._x = (v3.x * 0.5 + 0.5) * w; L._y = (-v3.y * 0.5 + 0.5) * h;
-    L.el.style.transform = `translate(${L._x}px, ${L._y}px) translate(-50%, -100%)`;
+    L._vis = vis;
+    if (vis) {
+      L._x = (v3.x * 0.5 + 0.5) * w; L._y = (-v3.y * 0.5 + 0.5) * h;
+      L.el.style.transform = `translate(${L._x}px, ${L._y}px) translate(-50%, -100%)`;
+    }
   }
 }
 
@@ -3586,9 +3590,11 @@ function updateGlobeLabels() {
     const facing = _gv.copy(L.v).sub(EC).dot(_gv2.copy(camera.position).sub(L.v)) > 0;
     _gv.copy(L.v).project(camera);
     const vis = facing && _gv.z < 1 && Math.abs(_gv.x) < 1.05 && Math.abs(_gv.y) < 1.05;
-    L.el.style.opacity = vis ? 1 : 0; L._vis = vis; L._x = (_gv.x * 0.5 + 0.5) * w; L._y = (-_gv.y * 0.5 + 0.5) * h;
-    L.el.style.transform = `translate(${L._x}px, ${L._y}px) translate(-50%, -100%)`;
-    if (L.site) L.el.style.pointerEvents = vis ? '' : 'none';
+    L._vis = vis;
+    if (vis) {
+      L._x = (_gv.x * 0.5 + 0.5) * w; L._y = (-_gv.y * 0.5 + 0.5) * h;
+      L.el.style.transform = `translate(${L._x}px, ${L._y}px) translate(-50%, -100%)`;
+    }
   }
 }
 // labels that would overlap give way, the more important first: the impact, then events, sites, towns, waters
@@ -3596,14 +3602,29 @@ const LABEL_RANK = { impact: 0, phase: 1, site: 2, kpg: 2, town: 3, water: 4 };
 function declutter() {
   const vw = renderer.domElement.clientWidth, vh = renderer.domElement.clientHeight;
   const rightLim = colEl ? Math.min(vw - 12, colEl.getBoundingClientRect().left - 12) : vw - 180;
-  const all = [...LABELS, ...GLABELS].filter(L => L._vis && L.el.offsetWidth > 0);      // shown and not hidden by the stylesheet
+  const all = [];
+  for (const list of [LABELS, GLABELS]) for (const L of list) {
+    if (!L._vis || L.el.offsetWidth === 0) {
+      if (L._shown !== false) { L._shown = false; L.el.style.opacity = 0; if (L.site) L.el.style.pointerEvents = 'none'; }
+      continue;
+    }
+    all.push(L);
+  }
   all.sort((a, b) => (LABEL_RANK[a.kind] ?? 3) - (LABEL_RANK[b.kind] ?? 3));
   const placed = [];
+  for (const id of ['legend', 'climate', 'probe']) {
+    const el = $(id);
+    if (el && el.offsetWidth > 0 && el.offsetHeight > 0) {
+      const r = el.getBoundingClientRect();
+      placed.push([r.left - 6, r.top - 6, r.right + 6, r.bottom + 6]);
+    }
+  }
   for (const L of all) {
     const w = L.el.offsetWidth, h = L.el.offsetHeight, box = [L._x - w / 2 - 8, L._y - h - 5, L._x + w / 2 + 8, L._y + 5];
     const clipped = box[0] < 10 || box[2] > rightLim || box[1] < 10 || box[3] > vh - 64;
-    if (clipped || placed.some(b => box[0] < b[2] && box[2] > b[0] && box[1] < b[3] && box[3] > b[1])) { L.el.style.opacity = 0; if (L.site) L.el.style.pointerEvents = 'none'; continue; }
-    placed.push(box);
+    const ok = !clipped && !placed.some(b => box[0] < b[2] && box[2] > b[0] && box[1] < b[3] && box[3] > b[1]);
+    if (ok) placed.push(box);
+    if (L._shown !== ok) { L._shown = ok; L.el.style.opacity = ok ? 1 : 0; if (L.site) L.el.style.pointerEvents = ok ? '' : 'none'; }
   }
 }
 // the globe is the far end of the zoom: zoom out to see the whole Earth, back in to reach the crater
@@ -3800,7 +3821,7 @@ if (navigator.xr) navigator.xr.isSessionSupported('immersive-vr').then(ok => { i
 }).catch(() => {});
 renderer.xr.addEventListener('sessionstart', () => {
   rig.position.copy(camera.position); rig.quaternion.copy(camera.quaternion); rig.scale.setScalar(Math.max(camera.position.distanceTo(controls.target), 50));
-  if (globeMode) rig.rotateX(-0.085);        // lift opening globe slightly above horizontal so it floats completely clear of the low console
+  if (globeMode) rig.rotateX(-0.145);        // lift opening globe above horizontal so it floats completely clear of the low console
   renderer.xr.getSession()?.updateTargetFrameRate?.(72)?.catch?.(() => {});
   xrScale = 0.85; xrLast = 0; xrTune = 0.5; xrGrowHold = 0; xrBackoff = 0; xrTimerClear();
   if (xrDock.parent !== rig) rig.add(xrDock);
@@ -3958,7 +3979,7 @@ function xrGoPreset(id) {
     _xcam.position.copy(EC).add(toV(-78, 22).applyMatrix4(GM_ROT).multiplyScalar(dist));
     _xcam.up.copy(toV(0, 90).applyMatrix4(GM_ROT));
     _xcam.lookAt(EC);
-    _xcam.rotateX(-0.105);                   // center whole Earth comfortably clear above the low console
+    _xcam.rotateX(-0.15);                    // center whole Earth comfortably clear above the low console
     xrSeat(_xcam.position, _xcam.quaternion, dist);
   } else if (id in xrPresets) xrView(...xrPresets[id]);
 }
@@ -3989,7 +4010,11 @@ function xrPress(c, hit) {
   else if (id === 'next') chapter(1);
   else if (id === 'play') togglePlay();
   else if (id === 'crater' || id === 'gulf' || id === 'earth') { xrPreset = id; xrGoPreset(id); }
-  else if (id === 'cut') setCut(cutMode === 'off' ? 'ns' : 'off');
+  else if (id === 'cut') {
+    const on = cutMode === 'off';
+    setCut(on ? 'ns' : 'off');
+    if (on && altitude() > 2.5e6) { xrPreset = 'crater'; xrGoPreset('crater'); }
+  }
   else if (id === 'story') { xrDrawer = xrDrawer === 'story' ? 'none' : 'story'; xrSyncVis(); }
   else if (id === 'help') { xrDrawer = xrDrawer === 'help' ? 'none' : 'help'; xrSyncVis(); }
   else if (id === 'close') { xrDrawer = 'none'; xrSyncVis(); }
