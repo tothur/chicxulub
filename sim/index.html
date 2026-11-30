@@ -1091,15 +1091,31 @@ vec2 uvOfFlat(vec2 xz) {                // a point of the regional map -> globe 
 }
 float latOfUv(vec2 uv) { return (0.5 - uv.y) * 3.1415927; }
 vec3 climateFx(vec3 col, vec2 uv, bool land, float h, vec3 light, float sunUp, float day) {
-  if (uT <= 0.0 || uCL.w <= 0.0) return col;
+  if (uT <= 10800.0 || uCL.w <= 0.0) return col;
   vec3 cl = clAt(uv); float sl = sin(latOfUv(uv)), T0 = 29.0 - 24.0 * sl * sl;            // Maastrichtian annual means
   // snow on land and sea ice wherever it is below freezing
   float ice = land ? smoothstep(0.0, -8.0, T0 - 6.5 * max(h, 0.0) / 1000.0 + cl.z) : smoothstep(-1.0, -4.0, T0 + cl.y);
   col = mix(col, vec3(0.8, 0.84, 0.9) * light, 0.85 * ice);
-  // the veil (dust brown, soot black, sulfate white) over a dimmed ground; with the atmosphere hidden, neither
-  float k = clamp(1.0 + log(max(cl.x, 1e-6)) / log(10.0) / 3.0, 0.0, 1.0), hz = (1.0 - pow(cl.x, 0.3)) * uAir;
-  col *= mix(1.0, mix(0.3, 1.0, k), uAir);
-  col = mix(col, uHaze * (max(sunUp, 0.0) * 0.85 + 0.12), 0.85 * hz);
+  // the aerosol veil (dust brown, soot black, sulfate white): spreads outward from Chicxulub over hours to days,
+  // thickens into impact winter, and breaks up into thinning wisps as sunlight returns
+  float baseHz = clamp(1.0 - pow(clamp(cl.x, 0.0, 1.0), 0.42), 0.0, 1.0) * uAir;
+  if (baseHz > 0.01) {
+    float lon = (uv.x - 0.5) * 6.2831853, lat = (0.5 - uv.y) * 3.1415927, clat = cos(lat);
+    vec3 gp = vec3(clat * cos(lon), sin(lat), -clat * sin(lon));
+    float ang = acos(clamp((uGM * gp).y, -1.0, 1.0));
+    float drift = mod(uT * 1.4e-6, 6.2831853);
+    float slo = sin(lon - drift), clo = cos(lon - drift);
+    float cloud = 0.6 * vnz(vec2(clo * clat, slo * clat) * 3.2 + vec2(gp.y * 2.4, 1.7))
+                + 0.4 * vnz(vec2(clo * clat, slo * clat) * 6.5 - vec2(gp.y * 4.8, 3.1));
+    float frontAng = mix(-0.4, 3.8, smoothstep(0.0, 1.0, (uT - 10800.0) / (3.5 * 86400.0)));
+    float arrived = smoothstep(ang - 0.4, ang + 0.4, frontAng + (cloud - 0.5) * 0.7);
+    float onset = arrived * smoothstep(10800.0, 4.0 * 86400.0, uT);
+    float k = clamp(1.0 + log(max(cl.x, 1e-6)) / log(10.0) / 3.0, 0.0, 1.0);
+    col *= mix(1.0, mix(0.3, 1.0, k), onset * uAir);
+    float veil = baseHz * onset;
+    float hz = clamp(smoothstep(0.04, 0.94, veil * mix(0.68, 1.18, cloud)), 0.0, 1.0) * smoothstep(0.02, 0.14, veil);
+    col = mix(col, uHaze * (max(sunUp, 0.0) * 0.85 + 0.12) * mix(0.86, 1.1, cloud), 0.85 * hz);
+  }
   float tk = uCLv.x * smoothstep(86400.0, 2.0 * 86400.0, uT);
   if (tk > 0.001) col = mix(col, mix(col * 0.3, tempCol(land ? cl.z : cl.y) * (0.6 + 0.4 * day), 0.9), tk);
   return col;
@@ -3416,8 +3432,8 @@ function ensureClimate() {
 }
 // frames either side of t, the log-time weight between them, and how far the effects have built up (before the first frame)
 function clFrame(t) {
-  if (t <= 0) return [0, 0, 0, 0];
-  if (t <= CL_T[0]) return [0, 0, 0, t / CL_T[0]];
+  if (t <= 10800) return [0, 0, 0, 0];
+  if (t <= CL_T[0]) return [0, 0, 0, (t - 10800) / (CL_T[0] - 10800)];
   let lo = 0, hi = CL_N - 1; if (t >= CL_T[hi]) return [hi, hi, 0, 1];
   while (hi - lo > 1) { const m = (lo + hi) >> 1; CL_T[m] <= t ? lo = m : hi = m; }
   return [lo, hi, Math.log(t / CL_T[lo]) / Math.log(CL_T[hi] / CL_T[lo]), 1];
@@ -3571,7 +3587,7 @@ function updateSky() {
     if (CPU.rf && fxOn.reentry) glow = clamp((Math.log10(Math.max(reentryAt(lo, la, t), 1)) - 3) / 2.5, 0, 1);
   }
   if (!airOn) light = 1;                                     // the atmosphere hidden: a clear sky
-  const hz = 1 - Math.pow(light, 0.3);
+  const rawHz = 1 - Math.pow(light, 0.42), hz = rawHz * smooth(0.02, 0.14, rawHz);
   skyU.uSky.value.set(light, hz, glow, 0); skyU.uSkyHaze.value.copy(GU.uHaze.value);
   skyU.uSkyA.value.set(1 - smooth(25e3, 160e3, alt), smooth(0, -1500, alt), 0, 0);
   // distant ground fades into the same horizon colour
