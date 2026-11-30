@@ -2636,8 +2636,8 @@ function updateCamera(dt) {
         const k = (1 - smooth(0.02, 0.4, s)) * smooth(0.97, 0.85, Math.abs(look.dot(lu))) * Math.min(1, dt * 4);
         if (k > 0) { camera.up.lerp(lu, k).normalize(); camera.lookAt(controls.target); }
       }
-      // never below the globe's surface where the regional ground does not reach
-      const ca = altitude(); if (ca < 3000) camera.position.sub(EC).setLength(RE_M + 3000).add(EC);
+      // never below the globe's surface where the regional ground does not reach (keep below-block views like "From below" free)
+      const ca = altitude(); if (ca < 3000 && Math.hypot(controls.target.x, controls.target.z) >= 400e3) camera.position.sub(EC).setLength(RE_M + 3000).add(EC);
     }
     // keep the pivot on the surface while panning, without moving the view
     const tf = unbendV(controls.target), tg = groundAt(tf.x, tf.z);
@@ -2645,7 +2645,8 @@ function updateCamera(dt) {
     if (!fly && panning && nearGround && tg === -Infinity) { const nt = bendV(tf.x, tf.y * Math.exp(-dt * 6), tf.z); camera.position.add(nt.clone().sub(controls.target)); controls.target.copy(nt); S0.copy(nt); }
     if (!fly && panning && nearGround && tg !== -Infinity) { const nt = bendV(tf.x, tf.y + (tg * exag - tf.y) * (1 - Math.exp(-dt * 6)), tf.z); camera.position.add(nt.clone().sub(controls.target)); controls.target.copy(nt); S0.copy(nt); }
     const cf = unbendV(camera.position); ground = groundAt(cf.x, cf.z);
-    if (ground !== -Infinity && cf.y < ground * exag + 100) camera.position.copy(bendV(cf.x, ground * exag + 100, cf.z));
+    const allowBelow = Math.hypot(tf.x, tf.z) < 400e3 && (tf.y < -5000 || cf.y < -BOTTOM * exag);
+    if (!allowBelow && ground !== -Infinity && cf.y < ground * exag + 100) camera.position.copy(bendV(cf.x, ground * exag + 100, cf.z));
   } else {
     updateFP(dt);
     ground = groundAt(camera.position.x, camera.position.z);
@@ -3448,7 +3449,7 @@ function drawChart() {
   let dark = '', k0 = -1;
   sc.dark.forEach((v, k) => { if (v > 0.5 && k0 < 0) k0 = k; if ((v <= 0.5 || k === CL_N - 1) && k0 >= 0) { dark += `<rect class="dark" x="${chX(CL_T[k0])}" y="${CH.t}" width="${chX(CL_T[k]) - chX(CL_T[k0])}" height="${CH.h - CH.t - CH.b}"/>`; k0 = -1; } });
   const gy = [-40, -20, 0, 10].map(v => `<line class="ax" x1="${CH.l}" x2="${CH.w - CH.r}" y1="${chY(v)}" y2="${chY(v)}"/><text x="${CH.l - 3}" y="${chY(v) + 3}" text-anchor="end">${v > 0 ? '+' + v : v}</text>`).join('');
-  const gx = [[86400, '1 d'], [30 * 86400, '1 mo'], [YEAR, '1 yr'], [10 * YEAR, '10 yr'], [100 * YEAR, '100'], [1e4 * YEAR, '10 kyr']].map(([t, l]) => `<text x="${chX(t)}" y="${CH.h - 4}" text-anchor="middle">${tr(l)}</text>`).join('');
+  const gx = [[86400, '1 d'], [30 * 86400, '1 mo'], [YEAR, '1 yr'], [10 * YEAR, '10 yr'], [100 * YEAR, '100 yr'], [1e4 * YEAR, '10 kyr']].map(([t, l]) => `<text x="${chX(t)}" y="${CH.h - 4}" text-anchor="middle">${tr(l)}</text>`).join('');
   $('clChart').innerHTML = dark + gy + gx + `<path class="l" d="${line(sc.land)}"/><path class="o" d="${line(sc.sea)}"/><path class="g" d="${line(sc.global)}"/><line class="cur" id="clCur" y1="${CH.t}" y2="${CH.h - CH.b}"/>`;
   $('clNote').textContent = tr('Departures from the normal for the time of year (seasons from mid boreal spring), annual means after ~2 years. The scenarios are tuned to published estimates. The map illustrates one global warming pattern scaled to the El Kef record.');
 }
@@ -3593,12 +3594,15 @@ function updateGlobeLabels() {
 // labels that would overlap give way, the more important first: the impact, then events, sites, towns, waters
 const LABEL_RANK = { impact: 0, phase: 1, site: 2, kpg: 2, town: 3, water: 4 };
 function declutter() {
+  const vw = renderer.domElement.clientWidth, vh = renderer.domElement.clientHeight;
+  const rightLim = colEl ? Math.min(vw - 12, colEl.getBoundingClientRect().left - 12) : vw - 180;
   const all = [...LABELS, ...GLABELS].filter(L => L._vis && L.el.offsetWidth > 0);      // shown and not hidden by the stylesheet
   all.sort((a, b) => (LABEL_RANK[a.kind] ?? 3) - (LABEL_RANK[b.kind] ?? 3));
   const placed = [];
   for (const L of all) {
-    const w = L.el.offsetWidth, h = L.el.offsetHeight, box = [L._x - w / 2 - 3, L._y - h - 2, L._x + w / 2 + 3, L._y + 2];
-    if (placed.some(b => box[0] < b[2] && box[2] > b[0] && box[1] < b[3] && box[3] > b[1])) { L.el.style.opacity = 0; if (L.site) L.el.style.pointerEvents = 'none'; continue; }
+    const w = L.el.offsetWidth, h = L.el.offsetHeight, box = [L._x - w / 2 - 8, L._y - h - 5, L._x + w / 2 + 8, L._y + 5];
+    const clipped = box[0] < 10 || box[2] > rightLim || box[1] < 10 || box[3] > vh - 64;
+    if (clipped || placed.some(b => box[0] < b[2] && box[2] > b[0] && box[1] < b[3] && box[3] > b[1])) { L.el.style.opacity = 0; if (L.site) L.el.style.pointerEvents = 'none'; continue; }
     placed.push(box);
   }
 }
@@ -3807,11 +3811,21 @@ renderer.xr.addEventListener('sessionstart', () => {
 renderer.xr.addEventListener('sessionend', () => {
   xrOn = false; xrTimerClear(); rig.visible = false; xrLod(true); rig.remove(camera);
   if (xrDock.parent !== rig) rig.add(xrDock);
+  camera.matrixAutoUpdate = true; camera.scale.set(1, 1, 1);
   camera.position.copy(rig.position); camera.quaternion.copy(rig.quaternion);
   camera.up.set(0, 1, 0).applyQuaternion(camera.quaternion);
   camera.far = 3e7;
+  if (farK() > 0.5) controls.target.copy(EC);
   controls.update();
-  resize(); requestAnimationFrame(() => resize());
+  const restoreCanvas = () => {
+    if (xrOn) return;
+    renderer.domElement.style.width = ''; renderer.domElement.style.height = '';
+    renderer.setRenderTarget(null); renderer.setPixelRatio(pr); composer.setPixelRatio(pr);
+    resize();
+  };
+  restoreCanvas();
+  requestAnimationFrame(restoreCanvas);
+  setTimeout(restoreCanvas, 80);
   syncGlobeDom(); updateClimate(); updateHud();
 });
 const _xs = new THREE.Vector3(), _xq = new THREE.Quaternion(), _xu = new THREE.Vector3();
@@ -4000,7 +4014,17 @@ function xrPoint(c) {                        // where this hand's ray meets the 
     const t = -_ro.z / _rd.z, x = _ro.x + t * _rd.x, y = _ro.y + t * _rd.y;
     const px = spec.lw * (0.5 + x / spec.width), py = spec.lh * 0.5 - y * spec.lw / spec.width;
     const p = clamp((px - TL.x) / TL.w, 0, 1);
-    if (d.drag === 'time') setP(p);
+    if (d.drag === 'time') {
+      setP(p);
+      nearest = t;
+      d.hit = { id: 'time', p, panel };
+      d.ray.scale.z = t; d.ray.material.opacity = 0.55; d.tip.material.opacity = 0.85;
+      if (d.cur.parent !== mesh) mesh.add(d.cur);
+      const kx = ((TL.x + p * TL.w) / spec.lw - 0.5) * spec.width;
+      const ky = (0.5 - TL.y / spec.lh) * (spec.width * spec.lh / spec.lw);
+      d.cur.visible = true; d.cur.position.set(kx, ky, 0.001);
+      continue;
+    }
     if (t > nearest || px < 0 || px > spec.lw || py < 0 || py > spec.lh) continue;
     const id = d.drag || panelHit(name, px, py);
     if (!id) continue;
@@ -4190,11 +4214,15 @@ function xrBefore(dt) {          // give the app the camera's world pose (three.
     xrPreset = '';
     xrGo = null;
     const f = clamp(Math.exp(zoom * dt * 1.5), 50 / rig.scale.x, 4e7 / rig.scale.x);
-    // Near the ground, turn around the local surface vertical so the horizon stays level; in space, turn around rig up.
-    if (gBlend < 0.5) _xu.copy(surfP).sub(EC).normalize();
-    else _xu.set(0, 1, 0).applyQuaternion(rig.quaternion).normalize();
+    // Near the ground, turn around the local surface vertical so the horizon stays level and clamp tilt so you don't flip upside-down.
+    let effTilt = tilt;
+    if (gBlend < 0.5) {
+      _xu.copy(surfP).sub(EC).normalize();
+      const upDot = viewFwd.dot(_xu);
+      if ((effTilt > 0 && upDot < -0.96) || (effTilt < 0 && upDot > 0.7)) effTilt = 0;
+    } else _xu.set(0, 1, 0).applyQuaternion(rig.quaternion).normalize();
     _xq.setFromAxisAngle(_xu, -turn * dt * 1.2);
-    _xq.multiply(_xr.setFromAxisAngle(_xu.set(1, 0, 0).applyQuaternion(camera.quaternion).normalize(), -tilt * dt * 1.2));
+    _xq.multiply(_xr.setFromAxisAngle(_xu.set(1, 0, 0).applyQuaternion(camera.quaternion).normalize(), -effTilt * dt * 1.2));
     rig.position.sub(pivot).multiplyScalar(f).applyQuaternion(_xq).add(pivot); rig.quaternion.premultiply(_xq).normalize(); rig.scale.multiplyScalar(f);
   }
   xrLod(false, surfP);
@@ -4238,7 +4266,7 @@ function frame(now) {
   U.uGEx.value = mix(exag, 18, smooth(1.5e6, 1.2e7, alt)); U.uFrW.value.set(clamp(alt * 0.004, 3000, 40000), smooth(4e5, 3e6, alt), 0, 0);
   // Horizon & underground culling: skip Crater/Gulf meshes when behind Earth's horizon, and outer walls/base when buried above ground
   const cf = unbendV(camera.position), cfx = cf.x, cfy = cf.y, cfz = cf.z;
-  const underGround = cfy < 2000 && (cfx * cfx + cfz * cfz) < (2.5 * HALF) * (2.5 * HALF);
+  const underGround = cfy < 2000;
   let craterInView = true, gulfInView = true;
   if (alt > 3e5) {
     const camR = alt + RE_M;
